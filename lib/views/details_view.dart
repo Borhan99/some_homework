@@ -1,14 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:workshop_4/core/blocs/cart_bloc/bloc/cart_bloc.dart';
+import '../models/product_model.dart';
+
+import 'package:workshop_4/core/blocs/cart_bloc/bloc/cart_event.dart';
+import 'package:workshop_4/core/blocs/favorite_bloc/bloc/favorite_bloc.dart';
+import 'package:workshop_4/core/blocs/favorite_bloc/bloc/favorite_event.dart';
 
 class DetailsView extends StatelessWidget {
-  const DetailsView({super.key});
+  final Product product;
+  const DetailsView({required this.product, super.key});
 
   @override
   Widget build(BuildContext context) {
+    final favoriteBloc = context.read<FavoriteBloc>();
+    final cartBloc = context.read<CartBloc>();
+
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.white,
-        title: Center(child: Text('Ditails')),
+        title: Center(child: Text('Details')),
         actions: [
           IconButton(
             onPressed: () {},
@@ -19,81 +30,22 @@ class DetailsView extends StatelessWidget {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Image.asset(
-            'assets/images/product_details_image.png',
-            width: 340,
-            height: 360,
+          Image.network(
+            product.thumbnail,
+            width: double.infinity,
+            height: 300,
+            fit: BoxFit.cover,
           ),
-          Text(
-            'Regular Fit Slogan',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 25),
-          ),
-          SizedBox(height: 10),
-          Row(
-            children: [
-              Icon(Icons.star, color: Colors.yellow),
-              Row(
-                children: [
-                  Text('4.0/5'),
-                  Text(
-                    '(45 reviews)',
-                    style: TextStyle(color: Color(0xff808080)),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          Text(
-            'The name says it all, the right size slightly snugs\n the body leaving enough room for comfort in\n the sleeves and waist.',
-            style: TextStyle(color: Color(0xff808080)),
-          ),
-          SizedBox(height: 10),
-          Text(
-            'Choose Size',
-            style: TextStyle(
-              color: Color(0xff1A1A1A),
-              fontWeight: FontWeight.bold,
+          Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: Text(
+              product.title,
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 25),
             ),
           ),
-          Row(
-            children: [
-              InkWell(
-                onTap: () {},
-                child: Container(
-                  width: 50,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Center(child: Text('S')),
-                ),
-              ),
-              InkWell(
-                onTap: () {},
-                child: Container(
-                  width: 50,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Center(child: Text('M')),
-                ),
-              ),
-              InkWell(
-                onTap: () {},
-                child: Container(
-                  width: 50,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Center(child: Text('L')),
-                ),
-              ),
-            ],
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8.0),
+            child: Text('\$ ${product.price.toString()}'),
           ),
           Spacer(),
           Padding(
@@ -101,35 +53,40 @@ class DetailsView extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Column(
-                  children: [
-                    Text('price'),
-                    Text(
-                      '\$1090',
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                  ],
+                BlocBuilder<FavoriteBloc, dynamic>(
+                  builder: (context, state) {
+                    final favorites = state is dynamic
+                        ? state.favorites ?? []
+                        : [];
+                    final isFav = favorites.contains(product);
+                    return IconButton(
+                      icon: Icon(
+                        isFav ? Icons.favorite : Icons.favorite_border,
+                        color: isFav ? Colors.red : Colors.black,
+                        size: 36,
+                      ),
+                      onPressed: () {
+                        if (isFav) {
+                          favoriteBloc.add(RemoveFavorite(product));
+                        } else {
+                          favoriteBloc.add(AddFavorite(product));
+                        }
+                      },
+                    );
+                  },
                 ),
-                InkWell(
-                  onTap: () {},
-                  child: Container(
-                    width: 240,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: Color(0xff1A1A1A),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.card_travel_sharp, color: Colors.white),
-                        SizedBox(width: 10),
-                        Text(
-                          'Add to Cart',
-                          style: TextStyle(color: Colors.white),
-                        ),
-                      ],
-                    ),
+                ElevatedButton.icon(
+                  onPressed: () {
+                    cartBloc.add(AddToCart(product));
+                    ScaffoldMessenger.of(
+                      context,
+                    ).showSnackBar(SnackBar(content: Text('Added to cart')));
+                  },
+                  icon: Icon(Icons.shopping_cart),
+                  label: Text('Add to Cart'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.black,
+                    padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                   ),
                 ),
               ],
